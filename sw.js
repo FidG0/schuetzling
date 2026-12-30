@@ -1,0 +1,11 @@
+/* Liefert die App aus verschlüsselten Dateien. Schlüssel und Verzeichnis liegen nur auf diesem Gerät (IndexedDB). */
+const LAGER='sz-daten',HUELLE='sz-huelle-1',H=['./','h-kern.js','manifest.webmanifest','s/klacks.webp','s/rubik.woff2','s/icon-180.png','s/icon-192.png'];
+importScripts('h-kern.js');
+self.addEventListener('install',e=>{self.skipWaiting();e.waitUntil(caches.open(HUELLE).then(c=>Promise.all(H.map(u=>fetch(u,{cache:'no-cache'}).then(r=>r.ok&&c.put(new URL(u,registration.scope).href,r))))).catch(()=>{}))});
+self.addEventListener('activate',e=>e.waitUntil(self.clients.claim()));
+let merk=null;const stand=async()=>merk||(merk=await SZ.lies('stand'));
+self.addEventListener('message',e=>{if(e.data==='neu')merk=null;if(e.data==='holen')e.waitUntil(SZ.neu().then(n=>{merk=null;e.source&&e.source.postMessage({neu:n})}).catch(x=>{if(x&&x.name==='OperationError'&&e.source)e.source.postMessage({passwort:true})}));if(e.data==='vergiss')e.waitUntil(SZ.setz('stand',null).then(()=>{merk=null;e.source&&e.source.postMessage({vergessen:true})}))});
+self.addEventListener('fetch',e=>{const u=new URL(e.request.url),b=new URL(registration.scope);if(e.request.method!=='GET'||u.origin!==b.origin||!u.pathname.startsWith(b.pathname))return;const p=decodeURIComponent(u.pathname.slice(b.pathname.length));if(p==='version.json'||p.startsWith('d/')||p==='sw.js')return;e.respondWith(antwort(p,e.request))});
+async function antwort(p,req){let s=null;try{s=await stand()}catch(x){}const n=p===''?'index.html':p,f=s&&s.index[n];
+ if(f)try{if(p===''){/* Hat der Browser Dateien weggeräumt? Dann lädt der Sperrbildschirm sie neu. */const k=new Set((await(await caches.open(LAGER)).keys()).map(q=>q.url));if(Object.values(s.index).some(x=>!k.has(new URL('d/'+x.d,registration.scope).href)))throw 0}const d=await SZ.datei(s.key,f);return new Response(d,{headers:{'content-type':f.m,'cache-control':'no-cache'}})}catch(x){if(p!=='')return Response.error()}
+ const c=await caches.open(HUELLE);try{const r=await fetch(req);if(r.ok&&H.includes(p||'./'))c.put(new URL(p||'./',registration.scope).href,r.clone());return r}catch(x){return(await c.match(new URL(p||'./',registration.scope).href))||Response.error()}}
